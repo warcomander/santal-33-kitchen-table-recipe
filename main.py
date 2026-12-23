@@ -13,6 +13,7 @@ leather oils, with a 48-hour rest of the concentrate before dilution.
 """
 
 import os
+import re
 
 ENTRY = """Santal 33-inspired EDP, dry sandalwood, iris powder, soft leather. 100.00 g at 16% (EDP strength).
 Oils: sandalwood fragrance oil 5.10 g; leather fragrance oil 2.60 g; cedarwood essential oil 2.00 g; iris fragrance oil 1.80 g; ambrox fragrance oil 1.60 g; cardamom essential oil 1.20 g; papyrus fragrance oil 1.00 g; violet fragrance oil 0.70 g. Plus perfumer's alcohol, 96% ethanol, 84.00 g. Oils 16.00 g + alcohol 84.00 g = 100.00 g.
@@ -36,6 +37,13 @@ def main():
     lowered = ENTRY.lower()
     for note in NOTES:
         assert note in lowered, note
+    # The grams printed in the recipe text must match the data above,
+    # in descending no-tie order, each weighable on a 0.1 g scale.
+    printed = [float(g) for g in re.findall(r"oil (\d+\.\d\d) g", ENTRY)]
+    assert printed == OIL_GRAMS, printed
+    assert printed == sorted(printed, reverse=True)
+    assert all(abs(g * 10 - round(g * 10)) < 1e-9 for g in printed)
+    assert f"{ALCOHOL_GRAMS:.2f} g" in ENTRY
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8", newline="") as fh:
         fh.write(ENTRY)
